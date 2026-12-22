@@ -209,7 +209,7 @@ async function makeShadow(video, track, frames, side, say) {
   const usable = frames.map((f, i) => ({ ...f, i })).filter((f) => f.pts[11] && f.pts[12] && f.pts[23] && f.pts[24]);
   const pick = pickRestFrame(usable, side);
   const rest = usable[pick.index];
-  if (pick.score < 0.25) throw new Error("the arm is never held out from the body; hold it out for a moment, side on");
+  if (pick.held < 0.25) throw new Error("the arm is never held out from the body; hold it out for a moment, side on");
   say.textContent = "Cutting the figure from the video…";
   await new Promise((res) => {
     video.onseeked = res;
@@ -235,10 +235,8 @@ async function makeShadow(video, track, frames, side, say) {
   const m = r.segmentationMasks[best];
   const mask = { w: m.width, h: m.height, d: m.getAsFloat32Array().slice() };
   r.segmentationMasks.forEach((q) => q.close());
-  // body points in mask pixels (the mask is the size of the frame)
-  const sx = mask.w / track.w;
-  const sy = mask.h / track.h;
-  const pts = rest.pts.map((q) => (q ? [q[0] * sx, q[1] * sy] : null));
+  // The joints come from the same frame as the outline (the smoothed track lags a moving arm), in mask pixels.
+  const pts = r.landmarks[best].map((q) => [q.x * mask.w, q.y * mask.h]);
   return addShadowFigure(mask, pts, side, `Shadow of ${current.file.name.replace(/\.[^.]+$/, "")}`, track.from + rest.t);
 }
 

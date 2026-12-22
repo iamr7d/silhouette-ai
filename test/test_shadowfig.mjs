@@ -87,6 +87,10 @@ function person({ ua = 30, fa = 10 } = {}) {
   check("arm held out scores higher than hanging", restScore(out, "L") > restScore(down, "L") + 0.5, `${restScore(out, "L").toFixed(2)} vs ${restScore(down, "L").toFixed(2)}`);
   const frames = [down, down, out, down].map((pts, i) => ({ t: i / 25, pts }));
   check("the held-out frame is picked", pickRestFrame(frames, "L").index === 2);
+  // Swinging fast through straight out (frame 2) loses to a moment held still a little lower (frames 5 to 7).
+  const swing = [60, 35, 0, -35, -60, 20, 20, 20, 60].map((ua) => person({ ua, fa: ua }).pts);
+  const sf = swing.map((pts, i) => ({ t: i / 25, pts }));
+  check("a still moment beats a fast swing through the same place", [5, 6, 7].includes(pickRestFrame(sf, "L").index), `picked ${pickRestFrame(sf, "L").index}`);
 }
 
 // 4. The figure: joints where the body points are, and the cut file cuts it into whole pieces.

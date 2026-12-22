@@ -31,14 +31,29 @@ export function restScore(p, side) {
   return away * (0.6 + 0.4 * straight);
 }
 
+// The arm must also be still there: a fast arm is blurred in the outline, and any lag between the body points and the
+// outline would put the joints off the arm. Stillness = 1 / (1 + wrist speed in torso lengths per second / 2).
 export function pickRestFrame(frames, side) {
+  const s = side === "L" ? "l" : "r";
+  const wr = LM[`${s}Wrist`];
   let best = -1;
   let at = 0;
+  let held = 0;
   frames.forEach((f, i) => {
-    const s = restScore(f.pts, side);
-    if (s > best + 1e-9) { best = s; at = i; }
+    const held0 = restScore(f.pts, side);
+    if (held0 <= 0) return;
+    const a = frames[Math.max(0, i - 1)];
+    const b = frames[Math.min(frames.length - 1, i + 1)];
+    const dt = b.t - a.t;
+    let still = 1;
+    if (dt > 0 && a.pts[wr] && b.pts[wr]) {
+      const torso = hyp(mid(f.pts[LM.lShoulder], f.pts[LM.rShoulder]), mid(f.pts[LM.lHip], f.pts[LM.rHip])) || 1;
+      still = 1 / (1 + hyp(a.pts[wr], b.pts[wr]) / dt / torso / 2);
+    }
+    const score = held0 * still;
+    if (score > best + 1e-9) { best = score; at = i; held = held0; }
   });
-  return { index: at, score: best };
+  return { index: at, score: best, held };
 }
 
 // ── The outline ─────────────────────────────────────────

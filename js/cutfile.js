@@ -41,7 +41,7 @@ export function openCutFile() {
       ${row("Overlap at each joint", `${n("discMM", 16, 4, 80)} mm across`)}
       ${row("Rivet or thread hole", `${n("holeMM", 3, 0.5, 12, 0.5)} mm`)}
       ${row("Stick hole at the hand", `${n("stickMM", 4, 0.5, 15, 0.5)} mm`)}
-      ${row("Smallest punched hole kept", `${n("minHoleMM", 1.5, 0, 10, 0.5)} mm`, "smaller dots are left out")}
+      ${row("Smallest punched hole kept", `${n("minHoleMM", 1, 0, 10, 0.25)} mm`, "smaller dots are left out; a laser cuts 1 mm in card")}
       <div class="cf-preview"><p class="cf-wait">Reading the figure…</p></div>
       <div class="cf-report"></div>
     </div>
