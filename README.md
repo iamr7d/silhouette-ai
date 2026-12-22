@@ -25,6 +25,26 @@ keyframed like a film edit, and the same timeline can drive servos and lamps on 
   from the puppeteer's own controls. See [`hardware/`](hardware/) for the sketch and wiring.
 - **Malayalam.** The landing page reads in English or Malayalam (Rachana and Manjari).
 
+## From a video to a real puppet
+
+A short ordinary video of a person becomes a shadow figure, a performance, and a real figure to cut and perform by
+hand. The video is read in the browser and never uploaded; only a file you choose is used, never a camera.
+
+- **Puppet from video** (File menu). Body points from the video drive a figure's cut parts. The traditional figures
+  (Rama, Ravana) get their leather joints and copy the pose: each part points where the person's arm does. Walking,
+  leaning and distance from the camera can carry over too. The motion lands on the timeline as editable keyframes.
+- **Your own shadow from video.** The person's own outline, at a moment their arm is held out and still, becomes the
+  figure: punched like a leather figure and jointed at the shoulder, elbow and neck.
+- **Cut file.** Any jointed figure as a real-size SVG for a laser cutter or scissors: every piece traced, punched holes
+  kept down to 1 mm, an overlap disc and rivet hole at each joint, a stick hole at the hand, and a check that every
+  piece holds together.
+- **Cue view.** A full-screen view for the puppeteer at the lamp: the video and the pose now side by side, the next
+  four moves with countdowns and turn arrows, seen from behind the cloth or from the audience, at quarter, half or full
+  speed.
+
+So far this has run on drawn test data and one real clip; the joints of the traditional figures are a first reading
+of the museum images, still to be checked with a pulavar.
+
 ## Run it
 
 It is a static site with no build step. Serve the folder and open it:
@@ -36,12 +56,21 @@ python serve.py
 then visit http://localhost:8765 (the landing page) or http://localhost:8765/studio.html (the studio). `serve.py`
 turns off caching so changes show straight away. Web Serial (for motors) needs Chrome or Edge.
 
+The video tools have tests that run in Node, with no browser:
+
+```bash
+node test/test_retarget.mjs; node test/test_fabricate.mjs; node test/test_cues.mjs; node test/test_shadowfig.mjs
+```
+
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `index.html`, `landing.css`, `landing.js` | The landing page: the night is played on the cloth as you scroll |
 | `studio.html`, `style.css`, `js/` | The studio (`main.js` wiring, `stage.js` the screen, `rig.js` cut parts, `view3d.js` the 3D view, `motors.js`, `panels.js`, `timeline.js`, `audio.js`, `library.js`, `core.js`) |
+| `js/video.js`, `retarget.js`, `rigfit.js`, `shadowfig.js` | From a video to a figure: reading the body points, cleaning and copying the motion, the traditional figures' joints, your own shadow |
+| `js/fabricate.js`, `cutfile.js`, `cues.js`, `cueview.js` | The cut file and the cue view |
+| `test/` | Node tests for the video tools |
 | `assets/puppets/` | Figures cut out from museum photographs; `punched/` their punched-leather shadows |
 | `hardware/` | Arduino sketch (PCA9685 servo driver) and wiring notes |
 | `tools/` | Figure cut-out and punching scripts, and the scripts that render the project films |
@@ -60,6 +89,8 @@ The code is released under the [MIT Licence](LICENSE). The other material keeps 
 
 - **Figures:** photographs by Daderot of figures in the Museu do Oriente, Lisbon, Wikimedia Commons, CC0 1.0. The
   punched shadows in `assets/puppets/punched/` are derived from them.
+- **Body points:** MediaPipe Pose Landmarker (Google), Apache License 2.0, loaded from jsDelivr and Google's model
+  storage when a video is read.
 - **Fonts:** Geist, Cinzel, Cormorant Garamond, Marcellus, Manjari and Rachana, all SIL Open Font License 1.1.
 - **The Tholpavakoothu recording** (`assets/audio/pavakkoothu.mp3`): its performers and source are still to be credited;
   it is not covered by the MIT licence.
