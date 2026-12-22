@@ -4,6 +4,7 @@ import {
   LM, angleOf, wrapDeg, fillGaps, oneEuro, cleanTrack, facing, relativeCurve, reduceKeys, bindParts, retarget,
   applyToItem, motionRange, mergeKeys,
 } from "../js/retarget.js";
+import { FIGURES, fitFigure, fitInfo, drawnAngle, shownFacing } from "../js/rigfit.js";
 
 let fails = 0;
 const check = (name, ok, detail = "") => {
@@ -184,6 +185,72 @@ const res = retarget(frames, parts, { side: "L", fps: 25 });
   mergeKeys(prop, [{ t: 0, v: [1, 1], i: "linear" }, { t: 4, v: [2, 2], i: "linear" }], 3);
   const ts = prop.keys.map((k) => k.t).join(",");
   check("merge keeps keys before and after the window, replaces those inside", ts === "1,3,7,20", ts);
+}
+
+// 12. Style B: a traditional figure gets its traced joints.
+{
+  const rama = { asset: "img:rama", flip: false, parts: [] };
+  let n = 0;
+  const made = fitFigure(rama, { makeId: () => `p${n++}` });
+  const fore = made.find((p) => p.name === "Forearm");
+  const upper = made.find((p) => p.name === "Upper arm");
+  check("Rama gets upper arm, forearm and head", made.length === 3 && fore.parent === upper.id && fore.stick && !upper.stick);
+  check("fitting twice cuts nothing twice", fitFigure(rama, { makeId: () => `q${n++}` }).length === 3 && rama.parts.length === 3);
+  const up = drawnAngle(fore.pivot, fore.boneTo, FIGURES["img:rama"].aspect);
+  check("Rama's forearm is drawn pointing up", Math.abs(up + 90) < 5, `${up.toFixed(1)}°`);
+  check("panels are not cut", fitInfo({ asset: "img:sita" }).panel && fitFigure({ asset: "img:sita", parts: [] }).length === 0);
+  check("Rama faces left, and right when flipped", shownFacing({ asset: "img:rama", flip: false }) === -1 && shownFacing({ asset: "img:rama", flip: true }) === 1);
+  for (const [k, f] of Object.entries(FIGURES)) {
+    if (f.panel) continue;
+    const ok = Object.values(f.joints).every((j) => j.poly.every(([x, y]) => x >= 0 && x <= 100 && y >= 0 && y <= 100));
+    check(`${k} outlines lie inside the image`, ok);
+  }
+}
+
+// 13. Copy the pose: each fitted part's bone points where the person's does (within limits), flipped or not,
+// and mirrored when the person faces the other way.
+{
+  const ua = (t) => 180 + 25 * Math.sin(2 * Math.PI * 0.5 * t); // upper arm out to the left, swinging
+  const fa = (t) => -90 + 30 * Math.sin(2 * Math.PI * 0.7 * t); // forearm up, waving
+  const clipL = cleanTrack(track((t) => person(t, { ua: ua(t), fa: fa(t), faceRight: false })), { smooth: { minCutoff: 1e6, beta: 0 } });
+  const valueAt = (keys, t) => {
+    const j = keys.findIndex((k) => k.t >= t - 1e-9);
+    if (j <= 0) return keys[0].v[0];
+    const a = keys[j - 1];
+    const b = keys[j];
+    return a.v[0] + (b.v[0] - a.v[0]) * ((t - a.t) / (b.t - a.t));
+  };
+  for (const flip of [false, true]) {
+    const rama = { asset: "img:rama", flip, parts: [] };
+    fitFigure(rama);
+    const parts = rama.parts;
+    const upper = parts.find((p) => p.name === "Upper arm");
+    const fore = parts.find((p) => p.name === "Forearm");
+    const r = retarget(clipL, parts, { side: "L", mode: "pose", flipFigure: flip, mirror: flip });
+    const sign = flip ? -1 : 1;
+    const want = (deg) => (flip ? 180 - deg : deg); // a flipped Rama faces right, so the person (facing left) is mirrored
+    let worst = 0;
+    for (const f of clipL) {
+      const su = sign * valueAt(r.parts[upper.id], f.t);
+      const sf = su + sign * valueAt(r.parts[fore.id], f.t);
+      const du = drawnAngle(upper.pivot, upper.boneTo, upper.aspect, flip);
+      const df = drawnAngle(fore.pivot, fore.boneTo, fore.aspect, flip);
+      worst = Math.max(worst, Math.abs(wrapDeg(du + su - want(ua(f.t)))), Math.abs(wrapDeg(df + sf - want(fa(f.t)))));
+    }
+    check(`pose copied onto Rama${flip ? " (flipped, mirrored)" : ""}: bones point as the person's`, worst < 3.2, `worst ${worst.toFixed(2)}°, ${r.stats.clipped} clipped`);
+  }
+  // The head follows only its movement, held to its own small limit.
+  const rama = { asset: "img:rama", flip: false, parts: [] };
+  fitFigure(rama);
+  const nod = cleanTrack(track((t) => {
+    const p = person(t, { ua: 90, fa: 90, faceRight: false });
+    p[LM.nose][1] += (60 * Math.sin(Math.PI * t)) / H; // a big nod
+    return p;
+  }));
+  const r = retarget(nod, rama.parts, { side: "L", mode: "pose" });
+  const head = rama.parts.find((p) => p.name === "Head");
+  const m = Math.max(...r.parts[head.id].map((k) => Math.abs(k.v[0])));
+  check("head nods within its 25° limit", m <= 25 + 1e-9 && m > 10, `max ${m}°`);
 }
 
 console.log(fails ? `\n${fails} check(s) FAILED` : "\nAll checks passed");

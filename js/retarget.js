@@ -233,13 +233,31 @@ function present(times, values) {
   return [t, v];
 }
 
+// The same frames seen in a mirror (x flipped), for a person facing the other way from the figure.
+export function mirrorFrames(frames, width) {
+  return frames.map((f) => ({ t: f.t, pts: f.pts.map((q) => (q ? [width - q[0], q[1]] : null)) }));
+}
+
+// A part's bone as drawn on the figure, as a screen angle (a fitted part carries its far end and image aspect).
+function drawnOf(p, flip) {
+  if (!p.boneTo) return null;
+  let dx = (p.boneTo[0] - p.pivot[0]) * (p.aspect || 1);
+  if (flip) dx = -dx;
+  return (Math.atan2(p.boneTo[1] - p.pivot[1], dx) * 180) / Math.PI;
+}
+
 // ── The whole retarget ──────────────────────────────────
 // Which bone each cut part follows. A part with a parent turns relative to it, so its curve is its own bone's turn
 // minus its parent's. `side` is "L" or "R" (the video arm or leg to follow).
 export function bindParts(parts, side) {
   const byId = Object.fromEntries(parts.map((p) => [p.id, p]));
   const bind = {};
+  const otherSide = side === "L" ? "R" : "L";
   for (const p of parts) {
+    if (p.bone) {
+      bind[p.id] = p.bone === "head" || p.bone === "torso" ? p.bone : `${p.bone}${p.other ? otherSide : side}`;
+      continue;
+    }
     const name = (p.name || "").toLowerCase();
     const kids = parts.filter((q) => q.parent === p.id);
     let bone = null;
@@ -262,9 +280,10 @@ export function retarget(frames, parts, opts = {}) {
   const {
     fps = 25, side: wantSide = "auto", limit = 90, leanGain = 0.5, leanLimit = 25, depthGain = 0,
     figureFrom = [960, 648], figureHeight = 594, moveGain = 1, flipFigure = false,
-    tolAngle = 1.5, tolPos = 4, tolDepth = 2,
+    tolAngle = 1.5, tolPos = 4, tolDepth = 2, mode = "movement", mirror = false, width = 0,
   } = opts;
   if (!frames.length) throw new Error("No frames to retarget");
+  if (mirror) frames = mirrorFrames(frames, width || Math.max(...frames.flatMap((f) => f.pts.filter(Boolean).map((q) => q[0]))) * 1.02);
   const rest = opts.rest ?? restIndex(frames);
   const times = frames.map((f) => f.t);
   const t0 = times[0];
@@ -282,19 +301,48 @@ export function retarget(frames, parts, opts = {}) {
   const curves = {};
   for (const [id, bone] of Object.entries(bind)) curves[id] = relativeCurve(frames, bone, rest);
 
-  const out = { side, rest, facing: facing(frames), parts: {}, root: {}, stats: { frames: frames.length, clipped: 0, keys: 0 } };
-  for (const p of parts) {
+  const out = { side, rest, mode, mirrored: mirror, facing: facing(frames), parts: {}, root: {}, stats: { frames: frames.length, clipped: 0, keys: 0 } };
+  // Each part's turn on the screen, frame by frame, after limits (its children turn from where it really is).
+  const shown = {};
+  const byId = Object.fromEntries(parts.map((p) => [p.id, p]));
+  const order = [];
+  const visit = (p) => {
+    if (order.includes(p)) return;
+    if (p.parent && byId[p.parent]) visit(byId[p.parent]);
+    order.push(p);
+  };
+  parts.forEach(visit);
+  for (const p of order) {
     if (!curves[p.id]) continue;
-    const own = curves[p.id];
-    const parent = p.parent && curves[p.parent];
-    const vals = own.map((a, i) => {
-      if (a == null) return null;
-      const rel = parent ? (parent[i] == null ? null : a - parent[i]) : a;
-      if (rel == null) return null;
-      const c = clampN(rel, -limit, limit);
+    const lim = p.limit ?? limit;
+    const up = p.parent && shown[p.parent];
+    const drawn = drawnOf(p, flipFigure);
+    const absolute = mode === "pose" && drawn != null && !p.relative;
+    let prev = null;
+    const turn = frames.map((f, i) => {
+      let want;
+      if (absolute) {
+        const a = boneAngle(f.pts, bind[p.id]);
+        if (a == null) return null;
+        want = wrapDeg(a - drawn); // the part's whole turn on the screen
+      } else {
+        if (curves[p.id][i] == null) return null;
+        want = curves[p.id][i]; // its bone's turn since the rest frame
+        if (p.parent && curves[p.parent]) {
+          if (curves[p.parent][i] == null) return null;
+          want = want - curves[p.parent][i] + (up && up[i] != null ? up[i] : 0);
+        }
+      }
+      if (up && up[i] == null) return null;
+      let rel = want - (up ? up[i] : 0);
+      rel = prev == null ? wrapDeg(rel) : prev + wrapDeg(rel - prev);
+      prev = rel;
+      const c = clampN(rel, -lim, lim);
       if (c !== rel) out.stats.clipped++;
-      return [sign * c];
+      return c;
     });
+    shown[p.id] = turn.map((c, i) => (c == null ? null : c + (up ? up[i] : 0)));
+    const vals = turn.map((c) => (c == null ? null : [sign * c]));
     const [tt, vv] = present(T, vals);
     out.parts[p.id] = toKeys(reduceKeys(tt, vv, tolAngle), fps);
     out.stats.keys += out.parts[p.id].length;

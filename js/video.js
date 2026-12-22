@@ -4,6 +4,8 @@
 import { $, S, FPS, FH, checkpoint, commit, esc, itemById, toast, ICON, valueAt } from "./core.js";
 import { cutFigure, cutParts } from "./rig.js";
 import { applyToItem, cleanTrack, facing, motionRange, retarget } from "./retarget.js";
+import { fitFigure, fitInfo, shownFacing } from "./rigfit.js";
+import { uid } from "./core.js";
 
 // MediaPipe Tasks Vision, Apache 2.0. Pinned so the studio does not change under us.
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
@@ -84,6 +86,7 @@ const fmt = (s) => (s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min $
 
 function openDialog(file, onChange) {
   const it = itemById(S.sel.id);
+  const fit = fitInfo(it);
   if (current) URL.revokeObjectURL(current.url);
   current = { file, url: URL.createObjectURL(file), track: null, cancel: false };
   const dlg = $("dlg-form");
@@ -102,7 +105,12 @@ function openDialog(file, onChange) {
       ${check("walk", "Carry the figure across the cloth as the person moves", true)}
       ${check("lean", "Lean the figure with the body", true)}
       ${check("depth", "Toward the camera takes the figure off the cloth", false, "softer, larger shadow")}
-      ${check("cut", "Cut an arm and a head if the figure has no parts yet", cutParts(it).length === 0)}
+      <div class="mrow"><span class="ml">Copy</span><span class="mc">
+        ${radio("mode", "pose", "the pose: the figure's arm points where theirs does", fit.ok)}
+        ${radio("mode", "movement", "the movement, from how they stand at the start", !fit.ok)}</span></div>
+      ${fit.ok ? check("fit", `Give ${esc(it.name)} the joints of the leather figure`, true, fit.note)
+        : fit.panel ? `<p class="vp-note">${esc(fit.note[0].toUpperCase() + fit.note.slice(1))}, so only walking, leaning and depth apply.</p>`
+        : check("cut", "Cut an arm and a head if the figure has no parts yet", cutParts(it).length === 0, fit.note)}
       <div class="vp-progress" hidden><div class="vp-bar"><i></i></div><span class="vp-pct"></span></div>
       <p class="vp-result" hidden></p>
     </div>
@@ -161,12 +169,16 @@ function apply(it, track, d, form, onChange) {
     return;
   }
   checkpoint();
-  if (d.cut && cutParts(it).length === 0) {
+  if (d.fit) fitFigure(it, { makeId: () => uid("part") });
+  else if (d.cut && cutParts(it).length === 0) {
     cutFigure(it, "arm");
     cutFigure(it, "head");
     S.rigEdit = null;
   }
   const parts = cutParts(it);
+  const looks = facing(frames);
+  const shows = shownFacing(it);
+  const mirrored = Boolean(looks && shows && looks !== shows);
   // Motion starts at the playhead when that is inside the figure's clip, otherwise where the clip starts.
   const here = Math.round(S.t * FPS) / FPS;
   const start = here >= it.clip.start && here < it.clip.end ? here : it.clip.start;
@@ -178,6 +190,10 @@ function apply(it, track, d, form, onChange) {
     leanGain: d.lean ? 0.5 : 0,
     depthGain: d.depth ? 1 : 0,
     flipFigure: Boolean(it.flip),
+    mode: d.mode,
+    // A figure looking the other way from the person copies them as in a mirror.
+    mirror: mirrored,
+    width: track.w,
   });
   if (!d.walk) delete result.root.position;
   if (!d.lean) delete result.root.rotation;
@@ -198,7 +214,8 @@ function apply(it, track, d, form, onChange) {
   const msg = [
     `Read ${frames.length} frames; ${Object.keys(result.parts).length} part${Object.keys(result.parts).length === 1 ? "" : "s"} follow the video with ${result.stats.keys} keyframes, from ${start.toFixed(2)} s.`,
     `Following their ${result.side === "L" ? "left" : "right"} arm (it moves ${Math.round(motionRange(frames, result.side === "L" ? "armL" : "armR"))}°).`,
-    dir ? `The person faces ${dir > 0 ? "right" : "left"} in the video.` : "The person faces the camera, so the side view is a guess.",
+    dir ? `The person faces ${dir > 0 ? "right" : "left"} in the video${mirrored ? `, ${it.name} the other way, so the motion is copied as in a mirror` : ""}.` : "The person faces the camera, so the side view is a guess.",
+    d.mode === "pose" ? "The arms copy the pose; the head copies only its movement." : "",
     result.stats.clipped ? `${result.stats.clipped} frames went past the joint limit of 90° and were held there.` : "",
     result.stats.unbound.length ? `Not moved (no matching body part): ${result.stats.unbound.join(", ")}.` : "",
   ].filter(Boolean).join(" ");
