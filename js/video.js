@@ -67,6 +67,14 @@ export async function extractTrack(video, { from = 0, to = video.duration, onPro
 
 // ── The dialog ──────────────────────────────────────────
 let current = null; // { file, url, track, cancel }
+// The videos laid onto figures in this session, by figure id, so the cue view can show them beside the figure.
+// They stay on this computer and are forgotten when the page closes.
+export const sessionVideos = new Map();
+export function rememberVideo(itemId, file) {
+  const old = sessionVideos.get(itemId);
+  if (old) URL.revokeObjectURL(old.url);
+  sessionVideos.set(itemId, { url: URL.createObjectURL(file), name: file.name });
+}
 
 export function startFromVideo() {
   const it = S.sel && S.sel.type === "item" ? itemById(S.sel.id) : null;
@@ -208,6 +216,7 @@ function apply(it, track, d, form, onChange) {
   it.clip.end = Math.max(it.clip.end, start + length);
   S.project.duration = Math.max(S.project.duration, Math.ceil(start + length));
   it.video = { name: current.file.name, from: track.from, to: track.to, side: result.side, frames: frames.length, at: start };
+  rememberVideo(it.id, current.file);
   commit();
   onChange();
   const dir = facing(frames);
