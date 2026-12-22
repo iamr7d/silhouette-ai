@@ -1103,3 +1103,14 @@ a.app-name:hover { color: #fff; }
 .vp .vp-bar i { display: block; height: 100%; width: 0; background: var(--blue); }
 .vp .vp-pct { font-size: 12px; color: var(--text-hi); min-width: 14em; }
 .vp .vp-result { margin-top: 10px; line-height: 1.5; }
+
+/* ── Cut file ─────────────────────────────────────────── */
+.cf .cf-preview { margin-top: 10px; max-height: 320px; overflow: auto; background: #f4efe4; border-radius: 4px; padding: 6px; }
+.cf .cf-preview svg { display: block; height: auto; }
+.cf .cf-preview .lc { fill: none; stroke: #c0392b; stroke-width: 0.6; }
+.cf .cf-preview .lm { fill: #2c5aa0; font: 6px sans-serif; }
+.cf .cf-wait { color: #555; margin: 8px; }
+.cf .cf-report { margin-top: 10px; line-height: 1.5; }
+.cf .cf-table { border-collapse: collapse; margin: 6px 0; font-size: 12px; }
+.cf .cf-table th, .cf .cf-table td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line, #333); }
+.cf .cf-warn { color: #e0a040; }

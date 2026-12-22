@@ -15,6 +15,7 @@ import {
 } from "./panels.js";
 import { initRigEditor } from "./rig.js";
 import { bindFromVideo, startFromVideo } from "./video.js";
+import { openCutFile } from "./cutfile.js";
 import { initFigure3D, openFigure3D, refreshFigure3D } from "./view3d.js";
 import { addPart, exportShow, importFiles, importShow, loadUserAssets, removeSelected, select, setClip } from "./actions.js";
 
@@ -222,6 +223,7 @@ function run(cmd) {
     case "import-media": $("media-file").click(); break;
     case "import-show": $("show-file").click(); break;
     case "from-video": startFromVideo(); break;
+    case "cut-file": openCutFile(); break;
     case "export": exportShow().then(() => toast("Show exported with its media")); break;
     case "undo": undo(); break;
     case "redo": redo(); break;
