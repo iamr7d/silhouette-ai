@@ -3,7 +3,7 @@
 A studio for shadow puppetry, in the browser. It begins with **Tholpavakoothu**, the leather shadow puppetry of Kerala
 and Tamil Nadu, and also sets up wayang kulit, piying, Karagöz, tholu bommalata, togalu gombeyaata and Ravanachhaya.
 
-**Live:** https://silhouetteai.vercel.app · the studio: https://silhouetteai.vercel.app/studio
+**Live:** https://rahulrajpv.me/silhouette-ai/ · the studio: https://rahulrajpv.me/silhouette-ai/studio.html
 
 A show is staged the way it is performed: a long cotton cloth lit by a row of lamps (21 clay lamps on the vilakku madam
 for Tholpavakoothu), and leather figures held against it on sticks. Figures, lamps, story and sound sit on one timeline,
