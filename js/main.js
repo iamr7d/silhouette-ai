@@ -16,6 +16,7 @@ import {
 import { initRigEditor } from "./rig.js";
 import { bindFromVideo, startFromVideo, startShadowFromVideo } from "./video.js";
 import { openCutFile } from "./cutfile.js";
+import { openPromptShow } from "./promptshow.js";
 import { openCueView } from "./cueview.js";
 import { initFigure3D, openFigure3D, refreshFigure3D } from "./view3d.js";
 import { addPart, exportShow, importFiles, importShow, loadUserAssets, removeSelected, select, setClip } from "./actions.js";
@@ -227,6 +228,7 @@ function run(cmd) {
     case "shadow-video": startShadowFromVideo(); break;
     case "cut-file": openCutFile(); break;
     case "cue-view": openCueView(); break;
+    case "prompt-show": openPromptShow(); break;
     case "export": exportShow().then(() => toast("Show exported with its media")); break;
     case "undo": undo(); break;
     case "redo": redo(); break;

@@ -42,6 +42,26 @@ hand. The video is read in the browser and never uploaded; only a file you choos
   four moves with countdowns and turn arrows, seen from behind the cloth or from the audience, at quarter, half or full
   speed.
 
+## A show from words
+
+**File → Show from words…** reads a scene written in plain English, such as *"Rama enters from the left and bows.
+Ravana looms in from the right and strikes Rama, who falls back."*, into cues: one figure doing one of the studio's
+own movements (enter, exit, walk, bow, strike, recoil, loom, press, fly, tremble, sway, fade in or out, swing the
+jointed parts). The cues are placed from the playhead with the same code as the "Add movement" menu, so each can be
+changed by hand, and Undo takes the whole scene back in one step.
+
+- A **simple reader** of keywords works anywhere, with no model.
+- If you run an [Ollama](https://ollama.com) model yourself (on this computer, or on your own workstation through a
+  port forward), the window also asks it and shows its reading beside the simple reader's. Nothing goes to a paid
+  service.
+- Either way a **check** keeps only figures in the show and movements the studio has. A sentence about someone not
+  in the show is listed as left out, never given to another figure.
+- A figure still off the cloth when the scene asks it to bow or loom walks on first, and between its cues it holds
+  still.
+
+This follows how prompt-driven video editors are built (an AI writes a plan in a fixed action language, plain code
+carries it out, and person and AI edit the same timeline).
+
 So far this has run on drawn test data and one real clip; the joints of the traditional figures are a first reading
 of the museum images, still to be checked with a pulavar.
 
@@ -59,7 +79,7 @@ turns off caching so changes show straight away. Web Serial (for motors) needs C
 The video tools have tests that run in Node, with no browser:
 
 ```bash
-node test/test_retarget.mjs; node test/test_fabricate.mjs; node test/test_cues.mjs; node test/test_shadowfig.mjs
+node test/test_retarget.mjs; node test/test_fabricate.mjs; node test/test_cues.mjs; node test/test_shadowfig.mjs; node test/test_showscript.mjs
 ```
 
 ## Layout
@@ -70,7 +90,8 @@ node test/test_retarget.mjs; node test/test_fabricate.mjs; node test/test_cues.m
 | `studio.html`, `style.css`, `js/` | The studio (`main.js` wiring, `stage.js` the screen, `rig.js` cut parts, `view3d.js` the 3D view, `motors.js`, `panels.js`, `timeline.js`, `audio.js`, `library.js`, `core.js`) |
 | `js/video.js`, `retarget.js`, `rigfit.js`, `shadowfig.js` | From a video to a figure: reading the body points, cleaning and copying the motion, the traditional figures' joints, your own shadow |
 | `js/fabricate.js`, `cutfile.js`, `cues.js`, `cueview.js` | The cut file and the cue view |
-| `test/` | Node tests for the video tools |
+| `js/showscript.js`, `promptshow.js` | A show from words: the readers, the check, the timing, and its window |
+| `test/` | Node tests for the video tools and the show from words |
 | `assets/puppets/` | Figures cut out from museum photographs; `punched/` their punched-leather shadows |
 | `hardware/` | Arduino sketch (PCA9685 servo driver) and wiring notes |
 | `tools/` | Figure cut-out and punching scripts, and the scripts that render the project films |
