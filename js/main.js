@@ -14,7 +14,7 @@ import {
   rangeOf, renderLanes, setPrFilter, setProjectTab, showKeyMenu, showTab, startTyping, tickEffects, tickHots,
 } from "./panels.js";
 import { initRigEditor } from "./rig.js";
-import { bindFromVideo, startFromVideo } from "./video.js";
+import { bindFromVideo, startFromVideo, startShadowFromVideo } from "./video.js";
 import { openCutFile } from "./cutfile.js";
 import { openCueView } from "./cueview.js";
 import { initFigure3D, openFigure3D, refreshFigure3D } from "./view3d.js";
@@ -224,6 +224,7 @@ function run(cmd) {
     case "import-media": $("media-file").click(); break;
     case "import-show": $("show-file").click(); break;
     case "from-video": startFromVideo(); break;
+    case "shadow-video": startShadowFromVideo(); break;
     case "cut-file": openCutFile(); break;
     case "cue-view": openCueView(); break;
     case "export": exportShow().then(() => toast("Show exported with its media")); break;
