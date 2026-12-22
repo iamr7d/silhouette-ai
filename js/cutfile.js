@@ -42,6 +42,7 @@ export function openCutFile() {
       ${row("Rivet or thread hole", `${n("holeMM", 3, 0.5, 12, 0.5)} mm`)}
       ${row("Stick hole at the hand", `${n("stickMM", 4, 0.5, 15, 0.5)} mm`)}
       ${row("Smallest punched hole kept", `${n("minHoleMM", 1, 0, 10, 0.25)} mm`, "smaller dots are left out; a laser cuts 1 mm in card")}
+      ${row("Tie for loose bits", `${n("tieMM", 3, 0, 10, 0.5)} mm wide`, "a lock of hair or a finger cut loose is joined back by a thin strip; 0 for none")}
       <div class="cf-preview"><p class="cf-wait">Reading the figure…</p></div>
       <div class="cf-report"></div>
     </div>
@@ -59,11 +60,11 @@ export function openCutFile() {
     result = buildCutFile(shape, it, o);
     form.querySelector(".cf-preview").innerHTML = result.svg.replace(/^<\?xml[^>]*>\s*/, "").replace(/width="[\d.]+mm" height="[\d.]+mm"/, 'width="100%"').replace(/<style>[^<]*<\/style>/, "");
     const loose = result.pieces.filter((p) => p.islands > 1);
-    const rows = result.pieces.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.islands === 1 ? "one piece" : `<b>${p.islands} islands</b>`}${p.specks ? `, ${p.specks} speck${p.specks === 1 ? "" : "s"} left as scrap` : ""}</td><td>${p.punched}</td><td>${p.holes}</td></tr>`).join("");
+    const rows = result.pieces.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.islands === 1 ? "one piece" : `<b>${p.islands} islands</b>`}${p.ties ? `, ${p.ties} tie${p.ties === 1 ? "" : "s"} added` : ""}${p.specks ? `, ${p.specks} speck${p.specks === 1 ? "" : "s"} left as scrap` : ""}</td><td>${p.punched}</td><td>${p.holes}</td></tr>`).join("");
     form.querySelector(".cf-report").innerHTML =
       `<p>${result.pieces.length} piece${result.pieces.length === 1 ? "" : "s"}, figure ${o.heightMM} by ${Math.round(result.widthMM)} mm. Red lines are cut; names are marked in blue.</p>` +
       `<table class="cf-table"><tr><th>Piece</th><th>Holds together</th><th>Punched holes</th><th>Drilled holes</th></tr>${rows}</table>` +
-      (loose.length ? `<p class="cf-warn">${loose.map((p) => esc(p.name)).join(", ")} would fall apart when cut: move its outline on the screen so it takes one whole shape.</p>` : "") +
+      (loose.length ? `<p class="cf-warn">${loose.map((p) => esc(p.name)).join(", ")} would fall apart when cut: give loose bits a tie, or move its outline on the screen so it takes one whole shape.</p>` : "") +
       (cutParts(it).length ? "" : "<p>This figure has no cut parts, so it is one piece. Give it joints first (Puppet from video, or the Rig tools).</p>") +
       (it.flip ? "<p>The figure faces the other way on the cloth: the pieces are drawn as the image is, so turn them over.</p>" : "");
     save.disabled = false;

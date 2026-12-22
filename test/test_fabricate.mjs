@@ -1,6 +1,6 @@
 // Checks for js/fabricate.js on shapes whose answers are known.
 // Run: node test/test_fabricate.mjs
-import { polyMask, discMask, traceLoops, area, simplifyLoop, makePieces, tracePiece, cutSVG, buildCutFile, count, or, minus } from "../js/fabricate.js";
+import { polyMask, discMask, traceLoops, area, simplifyLoop, makePieces, tracePiece, cutSVG, buildCutFile, count, or, minus, tieIslands, components, emptyMask } from "../js/fabricate.js";
 
 let fails = 0;
 const check = (name, ok, detail = "") => {
@@ -98,6 +98,22 @@ const parts = [
   const m = or(polyMask([[0, 0], [60, 0], [60, 60], [0, 60]], 100, 100), polyMask([[80, 80], [82, 80], [82, 82], [80, 82]], 100, 100));
   const p = tracePiece({ name: "S", mask: m, holes: [] }, { minIsland: 10 });
   check("a 4-pixel speck is scrap, the piece is one island", p.islands === 1 && p.specks === 1, `${p.islands} islands, ${p.specks} specks`);
+}
+
+// Ties: an island is joined to the main piece across the shortest gap; specks are left alone.
+{
+  const m = emptyMask(120, 60);
+  for (let y = 10; y < 50; y++) for (let x = 10; x < 50; x++) m.d[y * 120 + x] = 1; // main, 1600 px
+  for (let y = 20; y < 30; y++) for (let x = 70; x < 80; x++) m.d[y * 120 + x] = 1; // island 20 px away, 100 px
+  m.d[5 * 120 + 110] = 1; // a speck
+  const before = components(m).sizes.length - 1;
+  const t = tieIslands(m, { width: 4, minIsland: 4 });
+  const after = components(t.mask).sizes.filter((s, i) => i && s >= 4).length;
+  check("an island 20 px away is tied", before === 3 && t.ties === 1 && after === 1, `${before} parts, ${t.ties} tie, ${after} left`);
+  const added = count(t.mask) - count(m);
+  check("the tie is a thin strip across the gap", added >= 20 * 3 && added <= 22 * 6, `${added} px added`);
+  check("the speck is left as scrap", t.mask.d[5 * 120 + 110] === 1 && components(t.mask).sizes.length - 1 === 2);
+  check("an already whole piece gets no tie", tieIslands(t.mask, { width: 4, minIsland: 4 }).ties === 0);
 }
 
 console.log(fails ? `\n${fails} check(s) FAILED` : "\nAll checks passed");

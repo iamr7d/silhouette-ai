@@ -15,7 +15,7 @@ const W = 480;
 const H = 640;
 
 // A side-on person, facing right, as body points (pixels) and as a filled mask.
-function person({ ua = 30, fa = 10 } = {}) {
+function person({ ua = 30, fa = 10, hair = false } = {}) {
   const hip = [240, 380];
   const neck = [240, 200];
   const off = (p, a, l) => [p[0] + l * Math.cos(rad(a)), p[1] + l * Math.sin(rad(a))];
@@ -49,6 +49,7 @@ function person({ ua = 30, fa = 10 } = {}) {
   fill(seg(pts[LM.rShoulder], pts[LM.rElbow], 13)); // the other arm hangs by the body
   fill(seg(pts[LM.rElbow], pts[LM.rWrist], 11));
   fill(seg(hip, [240, 600], 24)); // legs
+  if (hair) fill(seg([262, 150], [190, 80], 4)); // a lock of hair flying up and back from the head
   return { pts, mask: { w: W, h: H, d } };
 }
 
@@ -137,6 +138,21 @@ const { parts, hand } = fig.joints(() => `p${n++}`);
   let worst = 0;
   for (const f of clean) worst = Math.max(worst, Math.abs(at(res.parts[up.id], f.t) - 50 * Math.sin(Math.PI * f.t)));
   check("upper arm turns as the person's does", worst < 2, `worst ${worst.toFixed(2)}°`);
+}
+
+// 6. Flying hair: the head piece cuts it off the body. Without a tie the body falls apart; with one it holds.
+{
+  const { pts, mask } = person({ ua: 15, fa: 5, hair: true });
+  const fig = shadowFigure(mask, pts, "L");
+  let k = 0;
+  const { parts, hand } = fig.joints(() => `h${k++}`);
+  const shape = { w: fig.crop.w, h: fig.crop.h, d: fig.crop.d };
+  const o = { heightMM: 400, discMM: 16, holeMM: 3, stickMM: 4, minHoleMM: 0 };
+  const loose = buildCutFile(shape, { name: "Hair", parts, hand }, { ...o, tieMM: 0 }).pieces;
+  const tied = buildCutFile(shape, { name: "Hair", parts, hand }, { ...o, tieMM: 3 }).pieces;
+  const body = (ps) => ps.find((p) => p.name === "Body");
+  check("without a tie, the hair falls off the body", body(loose).islands === 2, `${body(loose).islands} islands`);
+  check("with a 3 mm tie, every piece holds together", tied.every((p) => p.islands === 1), tied.map((p) => `${p.name} ${p.islands} (${p.ties} ties)`).join(", "));
 }
 
 console.log(fails ? `\n${fails} check(s) FAILED` : "\nAll checks passed");

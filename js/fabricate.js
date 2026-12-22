@@ -189,6 +189,91 @@ export function makePieces(shape, parts, opts) {
   return pieces;
 }
 
+// ── Ties ────────────────────────────────────────────────
+// Leather islands in one piece (a lock of hair cut off by the head, a finger cut off by the arm) would fall away when
+// cut. Each island of at least `minIsland` pixels is joined to the rest by a straight tie `width` pixels wide, across
+// the shortest gap, as leather workers leave ties; the nearest islands are joined first. Smaller specks are left alone
+// (they are scrap). The tie may run under another piece, which hides it on the cloth. Returns { mask, ties }.
+export function components(m) {
+  const { w, h, d } = m;
+  const label = new Int32Array(w * h);
+  const sizes = [0];
+  const stack = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!d[i] || label[i]) continue;
+    const id = sizes.length;
+    let size = 0;
+    label[i] = id;
+    stack.push(i);
+    while (stack.length) {
+      const j = stack.pop();
+      size++;
+      const x = j % w;
+      const y = (j - x) / w;
+      for (const k of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, y > 0 ? j - w : -1, y < h - 1 ? j + w : -1]) {
+        if (k >= 0 && d[k] && !label[k]) { label[k] = id; stack.push(k); }
+      }
+    }
+    sizes.push(size);
+  }
+  return { label, sizes };
+}
+
+function edgePixels(m, label, id) {
+  const { w, h, d } = m;
+  const out = [];
+  for (let i = 0; i < w * h; i++) {
+    if (label[i] !== id) continue;
+    const x = i % w;
+    const y = (i - x) / w;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1 || !d[i - 1] || !d[i + 1] || !d[i - w] || !d[i + w]) out.push([x, y]);
+  }
+  return out;
+}
+
+function stroke(m, [x1, y1], [x2, y2], width) {
+  const r = width / 2;
+  const x0 = Math.max(0, Math.floor(Math.min(x1, x2) - r - 1));
+  const xa = Math.min(m.w - 1, Math.ceil(Math.max(x1, x2) + r + 1));
+  const y0 = Math.max(0, Math.floor(Math.min(y1, y2) - r - 1));
+  const ya = Math.min(m.h - 1, Math.ceil(Math.max(y1, y2) + r + 1));
+  const vx = x2 - x1;
+  const vy = y2 - y1;
+  const L = vx * vx + vy * vy || 1;
+  for (let y = y0; y <= ya; y++) {
+    for (let x = x0; x <= xa; x++) {
+      const u = Math.max(0, Math.min(1, ((x - x1) * vx + (y - y1) * vy) / L));
+      if (Math.hypot(x - (x1 + vx * u), y - (y1 + vy * u)) <= r) m.d[y * m.w + x] = 1;
+    }
+  }
+}
+
+export function tieIslands(mask, { width = 4, minIsland = 4 } = {}) {
+  const m = { w: mask.w, h: mask.h, d: mask.d.slice() };
+  let ties = 0;
+  for (let guard = 0; guard < 50; guard++) {
+    const { label, sizes } = components(m);
+    const big = sizes.map((s, id) => [s, id]).filter(([s, id]) => id && s >= minIsland);
+    if (big.length < 2) break;
+    const main = big.reduce((a, b) => (b[0] > a[0] ? b : a))[1];
+    const mainEdge = edgePixels(m, label, main);
+    // the island nearest the main piece is tied first
+    let best = null;
+    for (const [, id] of big) {
+      if (id === main) continue;
+      for (const p of edgePixels(m, label, id)) {
+        for (const q of mainEdge) {
+          const dd = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+          if (!best || dd < best.dd) best = { dd, p, q };
+        }
+      }
+    }
+    stroke(m, best.p, best.q, width);
+    ties++;
+  }
+  return { mask: m, ties };
+}
+
 // Trace each piece: its outlines (outer edges and punched holes) in pixels, punched holes smaller than `minHole`
 // pixels across dropped, and how many separate islands it falls into (a piece in two islands falls apart when cut).
 export function tracePiece(piece, { tol = 0.9, minHole = 0, minIsland = 4 } = {}) {
@@ -259,8 +344,12 @@ export function buildCutFile(shape, it, o) {
   const pxPerMM = shape.h / o.heightMM;
   const pieces = makePieces(shape, it.parts || [], {
     disc: (o.discMM / 2) * pxPerMM, hole: (o.holeMM / 2) * pxPerMM, stickHole: (o.stickMM / 2) * pxPerMM, hand: it.hand || null,
-  }).map((p) => tracePiece(p, { tol: 0.9, minHole: o.minHoleMM * pxPerMM, minIsland: 10 * pxPerMM * pxPerMM }));
+  }).map((p) => {
+    const minIsland = 10 * pxPerMM * pxPerMM;
+    const tied = o.tieMM ? tieIslands(p.mask, { width: o.tieMM * pxPerMM, minIsland }) : { mask: p.mask, ties: 0 };
+    return { ...tracePiece({ ...p, mask: tied.mask }, { tol: 0.9, minHole: o.minHoleMM * pxPerMM, minIsland }), ties: tied.ties };
+  });
   const svg = cutSVG(pieces, { mmPerPx: 1 / pxPerMM, w: shape.w, h: shape.h, title: it.name, heightMM: o.heightMM });
   const widthMM = (shape.w / shape.h) * o.heightMM;
-  return { svg, pieces: pieces.map(({ name, islands, specks, punched, dropped, holes }) => ({ name, islands, specks, punched, dropped, holes: holes.length })), widthMM };
+  return { svg, pieces: pieces.map(({ name, islands, specks, punched, dropped, holes, ties }) => ({ name, islands, specks, punched, dropped, holes: holes.length, ties })), widthMM };
 }
