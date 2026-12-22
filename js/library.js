@@ -580,9 +580,9 @@ export const LIGHT_MOVES = [
   } },
 ];
 
-// Writes a movement's keyframes from the playhead, replacing keys inside its span.
-export function applyMove(owner, move) {
-  const t0 = snapT(S.t);
+// Writes a movement's keyframes from the playhead (or from `at` seconds), replacing keys inside its span.
+export function applyMove(owner, move, at = S.t) {
+  const t0 = snapT(at);
   const touched = new Set();
   const m = {
     cur: (path) => valueAt(getProp(owner, path), t0),

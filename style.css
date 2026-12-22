@@ -1148,3 +1148,13 @@ a.app-name:hover { color: #fff; }
 .cv-controls { display: flex; align-items: center; gap: 10px; }
 .cv-speed { margin-left: 16px; }
 .cv-time { margin-left: auto; color: #9a948a; }
+
+/* Show from words */
+.ps .ps-lead { margin: 4px 0 8px; line-height: 1.5; }
+.ps .ps-text { min-height: 96px; }
+.ps .ps-moves { color: var(--dim); font-size: 11px; line-height: 1.5; margin: 6px 0 10px; }
+.ps .ps-go { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.ps .ps-status { color: var(--dim); }
+.ps .ps-cues { line-height: 1.5; max-height: 280px; overflow: auto; }
+.ps .ps-from { color: var(--dim); }
+.ps .ps-pick { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
