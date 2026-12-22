@@ -14,8 +14,12 @@ export const clipOf = (poly) => `polygon(${poly.map(([x, y]) => `${round1(x)}% $
 // CSS mask that hides the given outlines (the body without its parts, or a part without its own children).
 export function maskOf(polys) {
   if (!polys.length) return "";
+  // A CSS mask keeps what is opaque in the image (not what is white), so the outlines must be see-through holes.
+  // An SVG mask inside the image makes them so: white keeps, black cuts, and overlapping outlines stay cut.
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>` +
-    `<rect width='100' height='100' fill='white'/>${polys.map((p) => `<polygon points='${pts(p)}' fill='black'/>`).join("")}</svg>`;
+    `<defs><mask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='100' height='100'><rect width='100' height='100' fill='white'/>` +
+    `${polys.map((p) => `<polygon points='${pts(p)}' fill='black'/>`).join("")}</mask></defs>` +
+    `<rect width='100' height='100' fill='white' mask='url(#m)'/></svg>`;
   return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
 }
 
@@ -24,17 +28,21 @@ export function maskOf(polys) {
 export function figureHTML(it, src, alt = "", rods = true) {
   const cutHTML = (p) => {
     const kids = childrenOf(it, p.id);
-    const mask = maskOf(kids.map((q) => q.poly));
-    const style = `clip-path:${clipOf(p.poly)};${mask ? `-webkit-mask-image:${mask};mask-image:${mask};` : ""}`;
+    const below = (q) => childrenOf(it, q.id).flatMap((k) => [k, ...below(k)]);
+    const mask = maskOf(below(p).map((q) => q.poly));
+    const style = `clip-path:${clipOf(p.poly)};${mask ? maskCSS(mask) : ""}`;
     return `<div class="cut" data-part="${p.id}" style="transform-origin:${p.pivot[0]}% ${p.pivot[1]}%">` +
       `<img class="cutimg" src="${src}" alt="" draggable="false" style="${attr(style)}">` +
       (rods && p.stick ? '<span class="rod arm"></span>' : "") + kids.map(cutHTML).join("") + "</div>";
   };
   const top = childrenOf(it, null);
-  const bodyMask = maskOf(top.map((q) => q.poly));
-  const bodyStyle = bodyMask ? ` style="${attr(`-webkit-mask-image:${bodyMask};mask-image:${bodyMask};`)}"` : "";
+  // The body hides every cut part, not only the top ones: a forearm can reach outside its upper arm's outline.
+  const bodyMask = maskOf(cutParts(it).map((q) => q.poly));
+  const bodyStyle = bodyMask ? ` style="${attr(maskCSS(bodyMask))}"` : "";
   return `<img class="body" src="${src}" alt="${attr(alt)}" draggable="false"${bodyStyle}>` + top.map(cutHTML).join("");
 }
+// The mask is stretched over the whole figure: an SVG with only a viewBox would otherwise be drawn square and repeated.
+const maskCSS = (m) => `-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;`;
 const attr = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 // Turn each cut part of a figure's element to its angle at time t (all at rest when `rest`), and turn the arm stick

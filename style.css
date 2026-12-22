@@ -1093,3 +1093,58 @@ a.app-name:hover { color: #fff; }
 .v3-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v3-note { margin: 4px 0; font-size: 11px; line-height: 1.5; color: var(--dim); }
 .v3-side .select, .v3-side .btn { margin-top: 6px; }
+
+/* ── Puppet from video ────────────────────────────────── */
+.vp .vp-video { display: block; width: 100%; max-height: 240px; background: #000; border-radius: 4px; }
+.vp .vp-note { margin: 6px 0 10px; color: var(--dim); font-size: 11px; }
+.vp .vp-opt { margin-right: 12px; white-space: nowrap; }
+.vp .vp-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.vp .vp-bar { flex: 1; height: 6px; background: #1b1b1b; border-radius: 3px; overflow: hidden; }
+.vp .vp-bar i { display: block; height: 100%; width: 0; background: var(--blue); }
+.vp .vp-pct { font-size: 12px; color: var(--text-hi); min-width: 14em; }
+.vp .vp-result { margin-top: 10px; line-height: 1.5; }
+
+/* ── Cut file ─────────────────────────────────────────── */
+.cf .cf-preview { margin-top: 10px; max-height: 320px; overflow: auto; background: #f4efe4; border-radius: 4px; padding: 6px; }
+.cf .cf-preview svg { display: block; height: auto; }
+.cf .cf-preview .lc { fill: none; stroke: #c0392b; stroke-width: 0.6; }
+.cf .cf-preview .lm { fill: #2c5aa0; font: 6px sans-serif; }
+.cf .cf-wait { color: #555; margin: 8px; }
+.cf .cf-report { margin-top: 10px; line-height: 1.5; }
+.cf .cf-table { border-collapse: collapse; margin: 6px 0; font-size: 12px; }
+.cf .cf-table th, .cf .cf-table td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line, #333); }
+.cf .cf-warn { color: #e0a040; }
+
+/* ── Cue view: for performing by hand in a dark room ─── */
+.cv { position: fixed; inset: 0; z-index: 2000; background: #0b0b0b; color: #e8e2d6; display: grid;
+  grid-template-rows: auto 1fr auto auto auto; gap: 12px; padding: 14px 18px; font-size: 16px; }
+.cv button { background: #1c1c1c; color: #e8e2d6; border: 1px solid #333; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.cv button.on { background: #e8e2d6; color: #111; }
+.cv-head { display: flex; align-items: center; gap: 16px; }
+.cv-title { font-size: 18px; flex: 1; }
+.cv-seen button { margin-left: 4px; }
+.cv-top { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+.cv-pane { position: relative; background: #141414; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 0; }
+.cv-video video { max-width: 100%; max-height: 100%; }
+.cv-cap { position: absolute; left: 10px; bottom: 8px; font-size: 13px; color: #9a948a; }
+.cv-empty { text-align: center; color: #9a948a; padding: 20px; }
+.cv-now { flex-direction: column; background: #d9a24a; }
+.cv-fig { height: 82%; display: flex; align-items: center; justify-content: center; }
+.cv-nowtext { color: #111; font-size: 18px; margin-top: 6px; }
+.cv-figwrap { position: relative; max-width: 100%; }
+.cv-figwrap img { position: absolute; inset: 0; width: 100%; height: 100%; filter: brightness(0); }
+.cv-figwrap .cut { position: absolute; inset: 0; }
+.cv-figwrap .rod.arm { display: none; }
+.cv-next { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.cv-card { background: #141414; border-radius: 6px; padding: 8px; display: grid; grid-template-rows: auto 120px auto; gap: 6px; }
+.cv-card.first { outline: 2px solid #d9a24a; }
+.cv-when { font-size: 22px; color: #d9a24a; }
+.cv-thumb { display: flex; justify-content: center; align-items: center; height: 120px; background: #d9a24a; border-radius: 4px; }
+.cv-words { font-size: 15px; }
+.cv-done { color: #9a948a; }
+.cv-bar { position: relative; height: 14px; background: #1c1c1c; border-radius: 7px; cursor: pointer; }
+.cv-fill { height: 100%; width: 0; background: #d9a24a; border-radius: 7px; }
+.cv-tick { position: absolute; top: -3px; width: 2px; height: 20px; background: #e8e2d6; }
+.cv-controls { display: flex; align-items: center; gap: 10px; }
+.cv-speed { margin-left: 16px; }
+.cv-time { margin-left: auto; color: #9a948a; }
