@@ -14,6 +14,7 @@ import {
   rangeOf, renderLanes, setPrFilter, setProjectTab, showKeyMenu, showTab, startTyping, tickEffects, tickHots,
 } from "./panels.js";
 import { initRigEditor } from "./rig.js";
+import { bindFromVideo, startFromVideo } from "./video.js";
 import { initFigure3D, openFigure3D, refreshFigure3D } from "./view3d.js";
 import { addPart, exportShow, importFiles, importShow, loadUserAssets, removeSelected, select, setClip } from "./actions.js";
 
@@ -220,6 +221,7 @@ function run(cmd) {
       break;
     case "import-media": $("media-file").click(); break;
     case "import-show": $("show-file").click(); break;
+    case "from-video": startFromVideo(); break;
     case "export": exportShow().then(() => toast("Show exported with its media")); break;
     case "undo": undo(); break;
     case "redo": redo(); break;
@@ -666,6 +668,7 @@ initRigEditor((dragging) => {
   renderStage(S.t);
 });
 bindMotors();
+bindFromVideo(() => refresh());
 refresh();
 requestAnimationFrame(() => {
   zoomFit();

@@ -1093,3 +1093,13 @@ a.app-name:hover { color: #fff; }
 .v3-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v3-note { margin: 4px 0; font-size: 11px; line-height: 1.5; color: var(--dim); }
 .v3-side .select, .v3-side .btn { margin-top: 6px; }
+
+/* ── Puppet from video ────────────────────────────────── */
+.vp .vp-video { display: block; width: 100%; max-height: 240px; background: #000; border-radius: 4px; }
+.vp .vp-note { margin: 6px 0 10px; color: var(--dim); font-size: 11px; }
+.vp .vp-opt { margin-right: 12px; white-space: nowrap; }
+.vp .vp-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.vp .vp-bar { flex: 1; height: 6px; background: #1b1b1b; border-radius: 3px; overflow: hidden; }
+.vp .vp-bar i { display: block; height: 100%; width: 0; background: var(--blue); }
+.vp .vp-pct { font-size: 12px; color: var(--text-hi); min-width: 14em; }
+.vp .vp-result { margin-top: 10px; line-height: 1.5; }
